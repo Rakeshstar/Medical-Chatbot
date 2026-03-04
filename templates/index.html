@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Medical Assistant</title>
+
+<style>
+
+body{
+background:#343541;
+font-family:Arial;
+margin:0;
+}
+
+.header{
+background:#202123;
+color:white;
+padding:15px;
+text-align:center;
+font-size:20px;
+}
+
+.chat-container{
+height:78vh;
+overflow-y:auto;
+padding:20px;
+}
+
+.message{
+max-width:60%;
+padding:12px;
+margin:10px 0;
+border-radius:10px;
+animation:fade 0.3s ease;
+white-space:pre-line;
+}
+
+@keyframes fade{
+from{opacity:0;transform:translateY(10px)}
+to{opacity:1}
+}
+
+.user{
+background:#10a37f;
+color:white;
+margin-left:auto;
+}
+
+.bot{
+background:#444654;
+color:white;
+}
+
+.typing{
+font-style:italic;
+opacity:0.8;
+}
+
+.input-area{
+display:flex;
+padding:15px;
+background:#202123;
+gap:10px;
+align-items:center;
+}
+
+input{
+flex:1;
+padding:12px;
+border:none;
+border-radius:8px;
+font-size:16px;
+}
+
+select{
+padding:10px;
+border-radius:8px;
+border:none;
+font-size:14px;
+background:white;
+}
+
+button{
+padding:12px 18px;
+border:none;
+background:#10a37f;
+color:white;
+border-radius:8px;
+cursor:pointer;
+}
+
+button:hover{
+background:#0e8c6d;
+}
+
+.mic{
+background:#3b82f6;
+}
+
+.report{
+background:#f59e0b;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="header">
+AI Medical Chatbot
+</div>
+
+<div id="chat" class="chat-container"></div>
+
+<div class="input-area">
+
+<input id="msg" placeholder="Describe your symptoms...">
+
+<select id="mode">
+  <option value="natural">Natural</option>
+  <option value="chennai">Chennai Slang 😎</option>
+  <option value="professional">Professional</option>
+</select>
+
+<button onclick="sendMessage()">Send</button>
+
+<button class="mic" onclick="startVoice()">🎤</button>
+
+<button class="report" onclick="downloadReport()">Report</button>
+
+</div>
+
+<script>
+
+const chatBox = document.getElementById("chat")
+
+function addMessage(text,cls){
+let div=document.createElement("div")
+div.className="message "+cls
+div.innerText=text
+chatBox.appendChild(div)
+chatBox.scrollTop = chatBox.scrollHeight
+}
+
+function showTyping(){
+let div=document.createElement("div")
+div.className="message bot typing"
+div.id="typing"
+div.innerText="Doctor AI is typing..."
+chatBox.appendChild(div)
+chatBox.scrollTop = chatBox.scrollHeight
+}
+
+function removeTyping(){
+let t=document.getElementById("typing")
+if(t) t.remove()
+}
+
+function sendMessage(){
+
+let input=document.getElementById("msg")
+let text=input.value
+
+if(text.trim()=="") return
+
+addMessage(text,"user")
+input.value=""
+
+showTyping()
+
+fetch("/chat",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:text,
+mode:document.getElementById("mode").value
+})
+})
+.then(r=>r.json())
+.then(data=>{
+removeTyping()
+addMessage(data.reply,"bot")
+
+if(data.voice){
+let audio=new Audio(data.voice)
+audio.play()
+}
+})
+}
+
+function startVoice(){
+
+let recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)()
+
+recognition.lang="ta-IN"
+
+recognition.onresult=function(event){
+let text=event.results[0][0].transcript
+document.getElementById("msg").value=text
+sendMessage()
+}
+
+recognition.start()
+}
+
+function downloadReport(){
+window.open("/report")
+}
+
+</script>
+
+</body>
+</html>
